@@ -2,20 +2,20 @@
 #include "CameraController.h"
 #include "DeathParticles.h"
 #include "Enemy.h"
-#include "ShieldEnemy.h"
 #include "Fade.h"
 #include "HitEffect.h"
 #include "KamataEngine.h"
 #include "MapChipField.h"
 #include "Player.h"
+#include "ShieldEnemy.h"
 #include "Skydome.h"
 #include "Transform.h"
+#include "Whip.h"
 #include "temporaryAABB.h"
 #include <vector>
 
 class GameScene {
 private:
-
 	// ゲームのフェーズ(型)
 	enum class Phase {
 		kFadeIn,  // フェードイン
@@ -47,6 +47,11 @@ private:
 
 	// プレイヤー
 	Player* player_ = nullptr;
+
+
+	/*-------------------- 鞭 --------------------*/
+	// 鞭
+	Whip* whip_ = nullptr;
 
 	/*-------------------- 雑魚敵 --------------------*/
 	// 敵の3Dモデル
@@ -99,7 +104,7 @@ private:
 	KamataEngine::Model* guardEffectModel_ = nullptr;
 
 	// ヒットエフェクトのリスト
-	std::list<HitEffect*> hitEffects_ = {};	
+	std::list<HitEffect*> hitEffects_ = {};
 
 	/*-------------------- 追従カメラ --------------------*/
 	// カメラ
@@ -141,7 +146,7 @@ public:
 	void CreateHitEffect(KamataEngine::Vector3 pos, HitEffectType type);
 
 	// 表示ブロックの生成
-	void GenerateBlocks();	
+	void GenerateBlocks();
 
 	// 総当たり当たり判定
 	void CheckAllCollisions();

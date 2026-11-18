@@ -8,6 +8,8 @@ GameScene::GameScene() {}
 GameScene::~GameScene() {
 	delete player_; // プレイヤーの解放
 
+	delete whip_;	// 鞭の解放
+
 	for (Enemy* enemy : enemies_) {
 		delete enemy; // 敵の解放(範囲for文を使う)
 	}
@@ -147,6 +149,10 @@ void GameScene::Initialize() {
 	// ブロックの3Dモデルの生成
 	modelBlocks_ = Model::CreateFromOBJ("block", true);
 
+	/*--------------- 鞭 ---------------*/
+	whip_ = new Whip();
+	whip_->Initialize(modelBlocks_, &camera_, player_->GetWorldTransform().translation_);
+
 	/*--------------- パーティクル ---------------*/
 	// パーティクルの3Dモデルの生成
 	modelParticles_ = Model::CreateFromOBJ("deathParticle", true);
@@ -226,6 +232,9 @@ void GameScene::Update() {
 		// フェード処理処理宙にプレイヤーを正しい位置に描画させる
 		player_->Update();
 
+		// 鞭も描画させる
+		whip_->Update(player_->GetWorldTransform().translation_);
+
 		// 敵の更新
 		for (Enemy* enemy : enemies_) {
 			enemy->Update();
@@ -285,6 +294,9 @@ void GameScene::Update() {
 
 		// プレイヤーの更新
 		player_->Update();
+
+		// 鞭の描画
+		whip_->Update(player_->GetWorldTransform().translation_);
 
 		// 敵の更新
 		for (Enemy* enemy : enemies_) {
@@ -501,6 +513,9 @@ void GameScene::Draw() {
 	if (deathParticles_ != nullptr) {
 		deathParticles_->Draw();
 	}
+
+	// 鞭の描画
+	whip_->Draw();
 
 	// プレイヤーの描画
 	player_->Draw();

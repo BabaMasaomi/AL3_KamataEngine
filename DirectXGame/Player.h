@@ -14,8 +14,8 @@ class ShieldEnemy;
 struct CollisionMapInfo {
 	bool isCeilingCollide = false;             // 天井衝突フラグ
 	bool isLanding = false;                    // 着地フラグ
-	bool isWallCollideX = false;                // 壁衝突フラグ
-	bool isWallCollideZ = false;                // 壁衝突フラグ
+	bool isWallCollideX = false;               // 壁衝突フラグ
+	bool isWallCollideZ = false;               // 壁衝突フラグ
 	KamataEngine::Vector3 MovementAmount = {}; // 移動量
 };
 
