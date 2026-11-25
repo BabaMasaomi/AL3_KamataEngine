@@ -182,7 +182,7 @@ public:
 	void SetMapChipField(MapChipField* mapChipField) { mapChipField_ = mapChipField; }
 
 private:
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	// マップチップによるフィールド

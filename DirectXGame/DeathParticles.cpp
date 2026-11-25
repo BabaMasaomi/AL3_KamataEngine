@@ -67,7 +67,7 @@ void DeathParticles::Update() {
 
 	// ワールド変換の更新(範囲for文で行うゾ)
 	for (WorldTransform& worldTransform : worldTransforms_) {
-		// 行列を定数バッファに転送
+		// ワールド行列を計算し、行列を定数バッファに転送
 		transform_.worldMatrixUpdate(worldTransform);
 	}
 }

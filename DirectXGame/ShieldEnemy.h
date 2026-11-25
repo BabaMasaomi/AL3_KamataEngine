@@ -85,7 +85,7 @@ public:
 	void SetGameScene(GameScene* gameScene);
 
 private:
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 	GameScene* gameScene_ = nullptr;
 

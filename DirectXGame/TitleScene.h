@@ -39,7 +39,7 @@ private:
 	// 終了フラグ
 	bool finished_ = false;
 
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	// フェード用

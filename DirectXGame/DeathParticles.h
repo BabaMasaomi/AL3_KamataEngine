@@ -6,7 +6,7 @@
 
 class DeathParticles {
 private:
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	// カメラ

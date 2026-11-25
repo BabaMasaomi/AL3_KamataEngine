@@ -35,7 +35,7 @@ void Skydome::Update() {
 	// 天球のscaleをクソデカくすること
 	worldTransformSkydome_.scale_ = {100.0f, 100.0f, 100.0f};
 
-	// 行列を定数バッファに転送
+	// ワールド行列を計算し、行列を定数バッファに転送
 	// worldTransformSkydome_.translation_ = cameraSkydome_->translation_;	// カメラ位置の移動に合わせて天球が動く様になるらしい(メモ)
 	worldTransformSkydome_.TransferMatrix();
 }

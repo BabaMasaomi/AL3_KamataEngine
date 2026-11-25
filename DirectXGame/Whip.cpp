@@ -31,36 +31,47 @@ void Whip::Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera, 
 		worldTransform.Initialize();
 	}
 
-	//
+	// Transformを更新
 	UpdateTransforms();
 }
 
 void Whip::Update(const KamataEngine::Vector3& rootPos) {
+	// プレイヤーから受け取った位置をコピーしておく
 	Vector3 root = rootPos;
+	// このフレーム中で鞭の根元を固定する位置を求める
 	root.y += heightOffset_;
 
 	// 根元以外の節を慣性で動かす
 	for (std::size_t i = 1; i < kNodeCount; ++i) {
 		Node& node = nodes_[i];
 
+		// 移動前の位置を保存
 		const Vector3 current = node.pos;
 
+		 // 現在位置と前回の位置の差を、慣性による移動量として計算
 		const Vector3 movement = {
 		    (current.x - node.previousPos.x) * damping_,
 		    0.0f,
 		    (current.z - node.previousPos.z) * damping_,
 		};
 
+		// 今フレームの移動前の位置を、次フレームで使うために保存
 		node.previousPos = current;
 
+		// 計算した慣性移動量を、現在座標へ加える
 		node.pos.x += movement.x;
 		node.pos.z += movement.z;
-		node.pos.y = root.y;
 
+		// y座標は根元に合わせて固定
+		node.pos.y = root.y;
+		// 保存した位置も、y座標を合わせておく
 		node.previousPos.y = root.y;
 	}
 
+	// 棒が伸び縮みしてしまうため、距離拘束を実行
 	SolveConstraints(root);
+
+	// ワールド行列を計算し、行列を定数バッファに転送
 	UpdateTransforms();
 }
 
@@ -149,13 +160,13 @@ void Whip::UpdateTransforms() {
 		// モデルの+Z方向を、次の節へ向ける
 		worldTransform.rotation_ = {0.0f, std::atan2(difference.x, difference.z), 0.0f};
 
-		// 行列を定数バッファに転送
+		// ワールド行列を計算し、行列を定数バッファに転送
 		transform_.worldMatrixUpdate(worldTransform);
 	}
 }
 
 void Whip::Draw() {
-	// 節と棒の数反復して描画する
+	// 棒の数反復して描画する
 	for (const auto& worldTransform : segmentTransforms_) {
 		model_->Draw(worldTransform, *camera_);
 	}

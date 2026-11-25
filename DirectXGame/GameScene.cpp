@@ -276,7 +276,7 @@ void GameScene::Update() {
 				worldTransformBlock->rotation_ = {0.0f, 0.0f, 0.0f};
 				// worldTransformBlock->translation_ = {0, 0, 0};	// Initializeで設定したので変更しない
 
-				// 行列を定数バッファに転送
+				// ワールド行列を計算し、行列を定数バッファに転送
 				transform_.worldMatrixUpdate(*worldTransformBlock);
 			}
 		}
@@ -372,7 +372,7 @@ void GameScene::Update() {
 				worldTransformBlock->rotation_ = {0.0f, 0.0f, 0.0f};
 				// worldTransformBlock->translation_ = {0, 0, 0};	// Initializeで設定したので変更しない
 
-				// 行列を定数バッファに転送
+				// ワールド行列を計算し、行列を定数バッファに転送
 				transform_.worldMatrixUpdate(*worldTransformBlock);
 			}
 		}
@@ -445,7 +445,7 @@ void GameScene::Update() {
 				worldTransformBlock->scale_ = {2.0f, 2.0f, 2.0f};
 				worldTransformBlock->rotation_ = {0.0f, 0.0f, 0.0f};
 
-				// 行列を定数バッファに転送
+				// ワールド行列を計算し、行列を定数バッファに転送
 				transform_.worldMatrixUpdate(*worldTransformBlock);
 			}
 		}

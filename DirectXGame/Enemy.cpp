@@ -79,7 +79,7 @@ void Enemy::Update() {
 		break;
 	}
 
-	// 行列を定数バッファに転送
+	// ワールド行列を計算し、行列を定数バッファに転送
 	transform_.worldMatrixUpdate(worldTransform_);
 }
 

@@ -40,7 +40,7 @@ public:
 	static void SetCamera(KamataEngine::Camera* camera) { camera_ = camera; }
 
 private:
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	// モデル(借りてくる用)

@@ -33,7 +33,7 @@ private:
 	// マップチップフィールド
 	MapChipField* mapChipField_ = nullptr;
 
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	/*-------------------- プレイヤー --------------------*/

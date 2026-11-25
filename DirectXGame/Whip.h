@@ -106,10 +106,10 @@ private:
 	void UpdateTransforms();
 
 	// 鞭の構成要素数
-	static constexpr std::size_t kSegmentCount = 5;					// 節の数
-	static constexpr std::size_t kNodeCount = kSegmentCount + 1;	// 棒の数
+	static constexpr std::size_t kSegmentCount = 5;					// 棒の数
+	static constexpr std::size_t kNodeCount = kSegmentCount + 1;
 
-	// Translateクラス内の関数を使える様にする
+	// Transformクラス内の関数を使える様にする
 	Transform transform_;
 
 	// GameSceneから借りる。Whip側ではdeleteしない
@@ -126,9 +126,10 @@ private:
 	std::array<Node, kNodeCount> nodes_ = {};
 	std::array<KamataEngine::WorldTransform, kSegmentCount> segmentTransforms_;
 
-	// 
-	float segmentLength_ = 1.0f;
-	float thickness_ = 0.15f;
+	// 節一つの長さ
+	float segmentLength_ = 3.0f;
+	// 鞭の厚み
+	float thickness_ = 0.5f;
 
 	// 前フレームからの動きを残す割合
 	float damping_ = 0.97f;
