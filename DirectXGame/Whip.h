@@ -50,6 +50,11 @@ public:
 	/// </summary>
 	void Draw();
 
+	// 攻撃中は受け付けずfalseを返す
+	bool RequestAttack(const KamataEngine::Vector3& attackDirection);
+
+	bool IsAttacking() const { return isAttacking_; }
+
 	///// <summary>
 	///// マップ衝突判定
 	///// </summary>
@@ -134,9 +139,41 @@ private:
 	// 前フレームからの動きを残す割合
 	float damping_ = 0.97f;
 
+	// 通常時に残す慣性。小さいほど早く止まる
+	float followDamping_ = 0.90f;
+
+	// 停止と判定する根元の移動量。
+	// 速度ではなく、1フレームあたりの距離。
+	float stopMovementThreshold_ = 0.001f;
+
+	// プレイヤー停止中に残す慣性
+	float stoppedDamping_ = 0.50f;
+
 	// プレイヤーの原点から見た表示高さ
 	float heightOffset_ = 0.0f;
 
 	// 棒の長さを補正する反復回数
 	int constraintIterations_ = 16;
+
+	/*--------------- 攻撃行動用 ---------------*/
+	// 現在の経過時間から根元の棒の角度を求める
+	float CalculateAttackAngle() const;
+
+	// 節0と節1を攻撃用の位置に固定する
+	void SetAttackNodes(const KamataEngine::Vector3& rootPos, float angle);
+
+	bool isAttacking_ = false;
+
+	float attackTimer_ = 0.0f;
+	float attackStartAngle_ = 0.0f;
+	float attackAimAngle_ = 0.0f;
+
+	// 振りかぶりと振り抜きの時間
+	float windupDuration_ = 0.15f;
+	float swingDuration_ = 0.25f;
+
+	// 狙う方向を基準とした開始側・終了側の角度。
+	// 単位はラジアン。毎回、角度が増える方向へ振る。
+	float windupAngleOffset_ = -1.6f;
+	float swingEndAngleOffset_ = 1.2f;
 };

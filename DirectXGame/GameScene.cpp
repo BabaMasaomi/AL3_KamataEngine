@@ -8,7 +8,7 @@ GameScene::GameScene() {}
 GameScene::~GameScene() {
 	delete player_; // プレイヤーの解放
 
-	delete whip_;	// 鞭の解放
+	delete whip_; // 鞭の解放
 
 	for (Enemy* enemy : enemies_) {
 		delete enemy; // 敵の解放(範囲for文を使う)
@@ -150,8 +150,12 @@ void GameScene::Initialize() {
 	modelBlocks_ = Model::CreateFromOBJ("block", true);
 
 	/*--------------- 鞭 ---------------*/
+	// 鞭の生成
 	whip_ = new Whip();
+	// 鞭の初期化
 	whip_->Initialize(modelBlocks_, &camera_, player_->GetWorldTransform().translation_);
+	// PlayerがWhipを参照
+	player_->SetWhip(whip_);
 
 	/*--------------- パーティクル ---------------*/
 	// パーティクルの3Dモデルの生成
@@ -293,10 +297,7 @@ void GameScene::Update() {
 		skydome_->Update();
 
 		// プレイヤーの更新
-		player_->Update();
-
-		// 鞭の描画
-		whip_->Update(player_->GetWorldTransform().translation_);
+		player_->Update();		
 
 		// 敵の更新
 		for (Enemy* enemy : enemies_) {
@@ -360,6 +361,12 @@ void GameScene::Update() {
 			// ビュープロジェクション行列の更新と転送
 			camera_.UpdateMatrix();
 		}
+
+		// 更新済みカメラを使ってマウスの狙い先を計算する
+		player_->UpdateAttackInput();
+
+		// 鞭の描画
+		whip_->Update(player_->GetWorldTransform().translation_);
 
 		// ブロックの更新
 		for (std::vector<WorldTransform*>& worldTransformBlockLine : worldTransformBlocks_) {
@@ -579,14 +586,10 @@ void GameScene::CheckAllCollisions() {
 		if (CheckAABBCollision(aabb1, aabb2)) {
 			// 衝突応答
 			// 自キャラの衝突判定時の処理
-			if (player_->CanReceiveDamage()) {
-				player_->OnCollisionEnemy(enemy);
-			}
+			player_->OnCollisionEnemy(enemy);
 
 			// 敵の衝突判定時の処理
-			if (player_->CanAttackEnemy()) {
-				enemy->OnCollisionPlayer(player_);
-			}
+			enemy->OnCollisionPlayer(player_);
 		}
 	}
 }
@@ -611,14 +614,10 @@ void GameScene::CheckAllCollisionsShield() {
 		if (CheckAABBCollision(aabb1, aabb2)) {
 			// 衝突応答
 			// 自キャラの衝突判定時の処理
-			if (player_->CanReceiveDamage()) {
-				player_->OnCollisionShieldEnemy(shieldEnemy);
-			}
+			player_->OnCollisionShieldEnemy(shieldEnemy);
 
 			// 敵の衝突判定時の処理
-			if (player_->CanAttackEnemy()) {
-				shieldEnemy->OnCollisionPlayer(player_);
-			}
+			shieldEnemy->OnCollisionPlayer(player_);
 		}
 	}
 }

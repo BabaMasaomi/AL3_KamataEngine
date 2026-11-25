@@ -7,6 +7,7 @@
 // 前方宣言
 class MapChipField;
 
+class Whip;
 class Enemy;
 class ShieldEnemy;
 
@@ -32,7 +33,6 @@ enum Corner {
 // 振る舞い
 enum class Behavior {
 	kRoot,		// 通常状態
-	kAttack,	// 攻撃中
 	kKnockBack,	// ノックバック
 	kUnKnown,	// 変更リクエスト無し
 };
@@ -65,13 +65,10 @@ public:
 
 	// ルートビヘイビア用更新
 	void BehaviorRootUpdate();		// 通常行動更新
-	void BehaviorAttackUpdate();	// 攻撃行動更新
 	void BehaviorKnockBackUpdate(); // ノックバック更新
 
 	// 通常行動初期化
 	void BehaviorRootInitialize();
-	// 攻撃行動初期化
-	void BehaviorAttackInitialize();
 	// ノックバック初期化
 	void BehaviorKnockBackInitialize();
 
@@ -147,16 +144,18 @@ public:
 	/// <param name="enemy">敵の情報</param>
 	void OnCollisionShieldEnemy(ShieldEnemy* enemy);
 
-	// 攻撃中かどうかを判定する
-	bool IsAttack();
+	// WhipはGameSceneが所有し、Playerは参照するだけ
+	void SetWhip(Whip* whip) { whip_ = whip; }
 
-	// 敵を攻撃できるか
-	bool CanAttackEnemy() const;
-	// ダメージを受けるか
-	bool CanReceiveDamage() const;
+	// 移動とカメラの更新後にGameSceneから呼ぶ
+	void UpdateAttackInput();
 
 	// ノックバック要求を受け取る
 	void RequestKnockBack(float direction);
+
+
+	// 攻撃中かどうかを判定する
+	bool IsAttack();
 
 	// 攻撃を終わらせる
 	void EndAttack();
@@ -202,16 +201,16 @@ private:
 	KamataEngine::Vector3 velocity_ = {};
 
 	// 左右移動の加速度
-	static inline const float kAcceleration = 0.025f;
+	static inline const float kAcceleration = 0.02f;
 
 	// 移動減衰の基本の値
-	static inline const float kAttenuation = 0.1f;
+	static inline const float kAttenuation = 0.11f;
 
 	// 着地時の減衰の基本の値
 	static inline const float kAttenuationLanding = 0.1f;
 
 	// 制限速度
-	static inline const float kLimitRunSpeed = 0.75f;
+	static inline const float kLimitRunSpeed = 0.4f;
 
 	// 左右の向き
 	LRDirection lrDirection_ = LRDirection::kRight;
@@ -255,6 +254,20 @@ private:
 	static inline const float kTimeTurn = 0.3f;
 
 	/*--------------- 攻撃行動用 ---------------*/
+	// マウスが指している水平面上の位置を求める
+	bool TryGetGroundPosition(const KamataEngine::Vector2& mousePosition, float groundY, KamataEngine::Vector3& groundPosition);
+
+	Whip* whip_ = nullptr;
+
+	// 実際の描画領域と一致させる
+	float viewportWidth_ = static_cast<float>(KamataEngine::WinApp::kWindowWidth);
+	float viewportHeight_ = static_cast<float>(KamataEngine::WinApp::kWindowHeight);
+
+	// 狙う地面の高さ。プレイヤーのモデル中心の高さとは別
+	float aimGroundY_ = 0.0f;
+
+
+	// VVVV こっから下は削除予定 VVVV
 	// 突進開始位置
 	float dashStartX_ = 0.0f;
 

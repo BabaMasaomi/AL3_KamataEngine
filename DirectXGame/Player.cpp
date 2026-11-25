@@ -1,6 +1,8 @@
 ﻿#define NOMINMAX
 #include "Player.h"
 #include "MapChipField.h"
+#include "Whip.h"
+#include <cmath>
 #include <algorithm>
 #include <cassert>
 #include <numbers>
@@ -59,11 +61,6 @@ void Player::Update() {
 			BehaviorRootInitialize();
 			break;
 
-		case Behavior::kAttack:
-			// 攻撃行動初期化
-			BehaviorAttackInitialize();
-			break;
-
 		case Behavior::kKnockBack:
 			// ノックバック初期化
 			BehaviorKnockBackInitialize();
@@ -83,11 +80,6 @@ void Player::Update() {
 		BehaviorRootUpdate();
 		break;
 
-	case Behavior::kAttack:
-		// 攻撃行動更新
-		BehaviorAttackUpdate();
-		break;
-
 	case Behavior::kKnockBack:
 		// ノックバック更新
 		BehaviorKnockBackUpdate();
@@ -105,18 +97,18 @@ void Player::Update() {
 	collisionMapInfo.MovementAmount.y = 0.0f;
 
 	//// 画面外に出ない様に
-	//bool isPushedByCamera = false;
+	// bool isPushedByCamera = false;
 
-	//float left = camera_->translation_.x - 21.0f;
-	//float pushX = 0.0f;
+	// float left = camera_->translation_.x - 21.0f;
+	// float pushX = 0.0f;
 	//// 画面漏れを対処
-	//if (worldTransform_.translation_.x < left) {
+	// if (worldTransform_.translation_.x < left) {
 	//	pushX = left - worldTransform_.translation_.x;
 	//	isPushedByCamera = true;
-	//}
+	// }
 
 	//// 圧死判定用に数値を管理
-	//collisionMapInfo.MovementAmount.x += pushX;
+	// collisionMapInfo.MovementAmount.x += pushX;
 
 	// マップ衝突チェック
 	MapCollisionCheck(collisionMapInfo);
@@ -156,17 +148,8 @@ void Player::BehaviorRootInitialize() {
 void Player::BehaviorRootUpdate() {
 	// 攻撃キーを押したら
 	if (Input::GetInstance()->TriggerKey(DIK_Z)) {
-		// 地上なら何度でも攻撃可能
-		if (onGround_) {
-			// 攻撃ビヘイビアをリクエスト
-			behaiviorRequest_ = Behavior::kAttack;
+		// Whipクラスに鞭攻撃の開始をリクエスト
 
-		} else if (canAirAttack_) {
-			// 空中なら1回だけ
-			// 攻撃ビヘイビアをリクエスト
-			behaiviorRequest_ = Behavior::kAttack;
-			canAirAttack_ = false;
-		}
 	}
 
 	/*========== ①移動入力 ==========*/
@@ -298,90 +281,6 @@ void Player::BehaviorRootUpdate() {
 		//	自キャラの角度を調整する
 		// 旋回タイマーを使って角度を線形補間する
 		worldTransform_.rotation_.y = turnFirstRotationY_ + (destinationRotationY - turnFirstRotationY_) * easeT;
-	}
-}
-
-// 攻撃行動初期化
-void Player::BehaviorAttackInitialize() {
-	dashTimer_ = 0.0f;
-	dashStartX_ = worldTransform_.translation_.x;
-	attackPhase_ = AttackPhase::kCharge;
-
-	// 突進攻撃で段差を駆け上がらない様に補助
-	velocity_.y = 0.0f;
-
-	// 現在の向きを記録
-	turnFirstRotationY_ = worldTransform_.rotation_.y;
-}
-
-/// <summary>
-/// 攻撃行動更新
-/// </summary>
-void Player::BehaviorAttackUpdate() {
-
-	switch (attackPhase_) {
-	case AttackPhase::kCharge: {
-		chargeTimer_ += 1.0f / 60.0f;
-
-		float t = std::clamp(chargeTimer_ / kChargeTime_, 0.0f, 1.0f);
-
-		// 回転を補間
-		float destinationRotationY = (lrDirection_ == LRDirection::kRight) ? std::numbers::pi_v<float> / 2.0f : std::numbers::pi_v<float> * 3.0f / 2.0f;
-		worldTransform_.rotation_.y = EaseInOut(turnFirstRotationY_, destinationRotationY, t);
-		// Scaleを変更
-		worldTransform_.scale_.z = EaseOut(2.0f, 0.6f, t);
-		worldTransform_.scale_.y = EaseOut(2.0f, 3.2f, t);
-		// 突進動作へ移行
-		if (chargeTimer_ >= kChargeTime_) {
-			attackPhase_ = AttackPhase::kDash;
-			chargeTimer_ = 0.0f;
-			isAttackEffect_ = true;
-		}
-		break;
-	}
-
-	case AttackPhase::kDash: {
-		// 突進時間を計測
-		dashTimer_ += 1.0f / 60.0f;
-
-		// 移動
-		velocity_.x = lrDirection_ == LRDirection::kRight ? kDashSpeed : -kDashSpeed;
-
-		float t = std::clamp(dashTimer_ / kDashTime_, 0.0f, 1.0f);
-
-		worldTransform_.scale_.z = EaseOut(0.6f, 2.6f, t);
-		worldTransform_.scale_.y = EaseIn(3.2f, 1.4f, t);
-		// 後隙へ移行
-		if (dashTimer_ >= kDashTime_) {
-			velocity_.x = 0.0f;
-			attackPhase_ = AttackPhase::kGap;
-			dashTimer_ = 0.0f;
-		}
-		break;
-	}
-
-	case AttackPhase::kGap: {
-		gapTimer_ += 1.0f / 60.0f;
-
-		float t = std::clamp(gapTimer_ / kGapTime_, 0.0f, 1.0f);
-
-		worldTransform_.scale_.z = EaseOut(2.6f, 2.0f, t);
-		worldTransform_.scale_.y = EaseOut(1.4f, 2.0f, t);
-		// 突進動作を終了
-		if (gapTimer_ >= kGapTime_) {
-			behaiviorRequest_ = Behavior::kRoot;
-			gapTimer_ = 0.0f;
-			EndAttack();
-		}
-		break;
-	}
-
-	case AttackPhase::kNone: {
-		break;
-	}
-
-	default:
-		break;
 	}
 }
 
@@ -740,25 +639,6 @@ void Player::SwitchGroundingState(const CollisionMapInfo& info) {
 			if (mapChipType == MapChipType::kBlock) {
 				hit = true;
 			}
-
-			// 落下なら空中状態に切り替え
-			if (!hit) {
-				onGround_ = false;
-			}
-		}
-
-	} else {
-		// 空中状態の処理
-		if (info.isLanding) {
-			// 着地状態に切り替える
-			onGround_ = true;
-			canAirAttack_ = true;
-
-			// 着地時にX方向速度を減衰させる(無くていいよ)
-			// velocity_.x *= (1.0f - kAttenuationLanding);
-
-			// Y方向速度を0にする
-			velocity_.y = 0.0f;
 		}
 	}
 }
@@ -810,6 +690,108 @@ void Player::OnCollisionShieldEnemy(ShieldEnemy* shieldEnemy) {
 	(void)shieldEnemy;
 }
 
+// マウスが指している水平面上の位置を求める
+bool Player::TryGetGroundPosition(const KamataEngine::Vector2& mousePosition, float groundY, KamataEngine::Vector3& groundPosition) {
+
+	if (!camera_ || viewportWidth_ <= 0.0f || viewportHeight_ <= 0.0f) {
+		return false;
+	}
+
+	// ウィンドウ外のクリックは使わない
+	if (mousePosition.x < 0.0f || mousePosition.x >= viewportWidth_ || mousePosition.y < 0.0f || mousePosition.y >= viewportHeight_) {
+		return false;
+	}
+
+	// 画面座標を正規化デバイス座標へ変換する
+	// X：左-1、右+1
+	// Y：下-1、上+1
+	const float x = mousePosition.x / viewportWidth_ * 2.0f - 1.0f;
+
+	const float y = 1.0f - mousePosition.y / viewportHeight_ * 2.0f;
+
+	// ワールド→ビュー→射影の逆変換
+	const KamataEngine::Matrix4x4 viewProjection = KamataEngine::MathUtility::operator*(camera_->matView, camera_->matProjection);
+	const KamataEngine::Matrix4x4 inverseViewProjection = KamataEngine::MathUtility::Inverse(viewProjection);
+
+	// DirectXの奥行きは手前0、奥1
+	const KamataEngine::Vector3 nearPosition = KamataEngine::MathUtility::TransformCoord(KamataEngine::Vector3{x, y, 0.0f}, inverseViewProjection);
+	const KamataEngine::Vector3 farPosition = KamataEngine::MathUtility::TransformCoord(KamataEngine::Vector3{x, y, 1.0f}, inverseViewProjection);
+
+	// 手前から奥へ向かうレイを作る
+	const KamataEngine::Vector3 rayDirection = {
+	    farPosition.x - nearPosition.x,
+	    farPosition.y - nearPosition.y,
+	    farPosition.z - nearPosition.z,
+	};
+
+	// 水平面とほぼ平行なら交点を求めない
+	if (std::abs(rayDirection.y) < 0.0001f) {
+		return false;
+	}
+
+	// nearPosition.y + rayDirection.y * t = groundY
+	const float t = (groundY - nearPosition.y) / rayDirection.y;
+
+	// レイの後方にある交点は使わない
+	if (t < 0.0f) {
+		return false;
+	}
+
+	groundPosition = {nearPosition.x + rayDirection.x * t,groundY,nearPosition.z + rayDirection.z * t,
+	};
+
+	return true;
+}
+
+void Player::UpdateAttackInput() {
+	// 通常状態だけ攻撃を開始できる
+	// 鞭の攻撃中もPlayerは通常状態のままなので移動できる
+	if (!whip_ || isDead_ || behaivior_ != Behavior::kRoot) {
+		return;
+	}
+
+	KamataEngine::Input* input = KamataEngine::Input::GetInstance();
+
+	if (!input->IsTriggerMouse(0)) {
+		return;
+	}
+
+	const KamataEngine::Vector2 mousePosition = input->GetMousePosition();
+
+	KamataEngine::Vector3 groundPosition = {};
+
+	if (!TryGetGroundPosition(mousePosition, aimGroundY_, groundPosition)) {
+		return;
+	}
+
+	KamataEngine::Vector3 direction = {
+	    groundPosition.x - worldTransform_.translation_.x,
+	    0.0f,
+	    groundPosition.z - worldTransform_.translation_.z,
+	};
+
+	const float lengthSquared = direction.x * direction.x + direction.z * direction.z;
+
+	// プレイヤーと狙い先が重なる場合は攻撃しない
+	if (lengthSquared < 0.0001f) {
+		return;
+	}
+
+	const float length = std::sqrt(lengthSquared);
+
+	direction.x /= length;
+	direction.z /= length;
+
+	// 攻撃中のリクエストを受け付けるかはWhipが判断する
+	whip_->RequestAttack(direction);
+}
+
+// ノックバック要求を受け取る
+void Player::RequestKnockBack(float direction) {
+	knockBackDirection_ = direction;
+	behaiviorRequest_ = Behavior::kKnockBack;
+}
+
 // 攻撃中かどうかを判定する
 bool Player::IsAttack() {
 	// 攻撃中
@@ -818,24 +800,6 @@ bool Player::IsAttack() {
 	}
 	// 攻撃してない
 	return false;
-}
-
-// 敵を攻撃できるか
-bool Player::CanAttackEnemy() const {
-	// 攻撃中かつ突進部分の間
-	return behaivior_ == Behavior::kAttack && attackPhase_ == AttackPhase::kDash;
-}
-
-// ダメージを受けるか
-bool Player::CanReceiveDamage() const {
-	// 攻撃中じゃない
-	return behaivior_ != Behavior::kAttack;
-}
-
-// ノックバック要求を受け取る
-void Player::RequestKnockBack(float direction) {
-	knockBackDirection_ = direction;
-	behaiviorRequest_ = Behavior::kKnockBack;
 }
 
 // 攻撃を終了する
