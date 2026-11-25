@@ -49,6 +49,9 @@ void Whip::Update(const KamataEngine::Vector3& rootPos) {
 	// このフレーム中は、攻撃終了処理まで状態を維持する
 	const bool attackingThisFrame = isAttacking_;
 
+	// RequestAttack()で保存した角度から、単位方向ベクトルを作る
+	const Vector3 attackDirection = {std::sin(attackAimAngle_), 0.0f, std::cos(attackAimAngle_)};
+
 	// 攻撃フレーム中なら
 	if (attackingThisFrame) {
 		// 前フレームの根元からの移動量
@@ -76,11 +79,7 @@ void Whip::Update(const KamataEngine::Vector3& rootPos) {
 		const Vector3 current = node.pos;
 
 		// 現在位置と前回の位置の差を、慣性による移動量として計算
-		const Vector3 movement = {
-		    (current.x - node.previousPos.x) * damping_,
-		    0.0f,
-		    (current.z - node.previousPos.z) * damping_,
-		};
+		const Vector3 movement = {(current.x - node.previousPos.x) * damping_, 0.0f, (current.z - node.previousPos.z) * damping_};
 
 		// 今フレームの移動前の位置を、次フレームで使うために保存
 		node.previousPos = current;
@@ -88,6 +87,20 @@ void Whip::Update(const KamataEngine::Vector3& rootPos) {
 		// 計算した慣性移動量を、現在座標へ加える
 		node.pos.x += movement.x;
 		node.pos.z += movement.z;
+
+		if (attackingThisFrame && !attackImpulseApplied_[i]) {
+			// 節2を最初に、節3、節4……と順番に補助する。
+			// 攻撃中のループは節2から始まるため、i - 2を使用する。
+			const float impulseTime = attackImpulseDelay_ * static_cast<float>(i - 2);
+
+			if (attackTimer_ >= impulseTime) {
+				node.pos.x += attackDirection.x * attackImpulse_;
+				node.pos.z += attackDirection.z * attackImpulse_;
+
+				// この節には今回の攻撃で再適用しない
+				attackImpulseApplied_[i] = true;
+			}
+		}
 
 		// y座標は根元に合わせて固定
 		node.pos.y = root.y;
@@ -211,6 +224,9 @@ bool Whip::RequestAttack(const KamataEngine::Vector3& attackDirection) {
 	attackStartAngle_ = windupAngle + std::remainder(attackStartAngle_ - windupAngle, twoPi);
 
 	attackTimer_ = 0.0f;
+
+	// 新しい攻撃では、各節へ再び補助を加えられるようにする
+	attackImpulseApplied_.fill(false);
 	isAttacking_ = true;
 
 	return true;
@@ -243,7 +259,7 @@ float Whip::CalculateAttackAngle() const {
 
 /*-------------------- 節の0と1番目を攻撃用の位置に固定 --------------------*/
 void Whip::SetAttackNodes(const KamataEngine::Vector3& rootPos, float angle) {
-	// 
+	//
 	nodes_[0].pos = rootPos;
 	nodes_[0].previousPos = rootPos;
 

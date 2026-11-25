@@ -176,4 +176,13 @@ private:
 	// 単位はラジアン。毎回、角度が増える方向へ振る。
 	float windupAngleOffset_ = -1.6f;
 	float swingEndAngleOffset_ = 1.2f;
+
+	// 攻撃方向へ加える補助移動量
+	float attackImpulse_ = 0.10f;
+
+	// 次の節へ補助を伝えるまでの時間
+	float attackImpulseDelay_ = 0.03f;
+
+	// この攻撃で、各節へ補助を適用済みか
+	std::array<bool, kNodeCount> attackImpulseApplied_ = {};
 };
