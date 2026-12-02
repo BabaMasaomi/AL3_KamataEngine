@@ -50,8 +50,16 @@ public:
 	/// </summary>
 	void Draw();
 
-	// 攻撃中は受け付けずfalseを返す
+	/// <summary>
+	/// 攻撃リクエスを実行
+	/// 攻撃中は受け付けずfalseを返すこと
+	/// </summary>
+	/// <param name="attackDirection"></param>
+	/// <returns></returns>
 	bool RequestAttack(const KamataEngine::Vector3& attackDirection);
+
+	// 攻撃中の棒が敵のAABBに接触しているか
+	bool CheckAttackCollision(const AABB& enemyAABB) const;
 
 	bool IsAttacking() const { return isAttacking_; }
 
@@ -164,8 +172,11 @@ private:
 
 	bool isAttacking_ = false;
 
+	// 攻撃経過時間
 	float attackTimer_ = 0.0f;
+	// 攻撃開始時の角度
 	float attackStartAngle_ = 0.0f;
+	// 攻撃中の角度
 	float attackAimAngle_ = 0.0f;
 
 	// 振りかぶりと振り抜きの時間
@@ -185,4 +196,7 @@ private:
 
 	// この攻撃で、各節へ補助を適用済みか
 	std::array<bool, kNodeCount> attackImpulseApplied_ = {};
+
+	// 根元の振り動作が終わった後も、攻撃扱いを続ける時間
+	float attackFollowThroughDuration_ = 0.20f;
 };

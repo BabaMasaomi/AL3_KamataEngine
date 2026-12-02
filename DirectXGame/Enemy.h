@@ -71,6 +71,9 @@ public:
 	/// <param name="player">自機の情報</param>
 	void OnCollisionPlayer(Player* player);
 
+	// 攻撃中の鞭に接触した際の撃破処理
+	void OnCollisionWhip();
+
 	// 当たり判定が無効化されているか
 	bool IsCollisionDisEnabled() const;
 

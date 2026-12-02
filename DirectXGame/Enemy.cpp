@@ -179,6 +179,23 @@ void Enemy::OnCollisionPlayer(Player* player) {
 	(void)player;
 }
 
+void Enemy::OnCollisionWhip() {
+	// 撃破済み、または死亡処理への移行待ちなら再処理しない
+	if (isDead_ || isCollisionDisenabled_ || behavior_ == BehaviorEnemy::kDeath || behaviorRequest_ == BehaviorEnemy::kDeath) {
+		return;
+	}
+
+	behaviorRequest_ = BehaviorEnemy::kDeath;
+
+	// 次のUpdateを待たずに判定を無効化する。
+	// 複数の棒との接触や、同フレームの本体接触を防ぐ。
+	isCollisionDisenabled_ = true;
+
+	if (gameScene_) {
+		gameScene_->CreateHitEffect(worldTransform_.translation_, HitEffectType::kHit);
+	}
+}
+
 // 当たり判定が無効化されているか
 bool Enemy::IsCollisionDisEnabled() const { return isCollisionDisenabled_; }
 

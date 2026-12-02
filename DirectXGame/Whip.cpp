@@ -89,8 +89,7 @@ void Whip::Update(const KamataEngine::Vector3& rootPos) {
 		node.pos.z += movement.z;
 
 		if (attackingThisFrame && !attackImpulseApplied_[i]) {
-			// 節2を最初に、節3、節4……と順番に補助する。
-			// 攻撃中のループは節2から始まるため、i - 2を使用する。
+			// 節2を最初に、その後の節を順番に補助する
 			const float impulseTime = attackImpulseDelay_ * static_cast<float>(i - 2);
 
 			if (attackTimer_ >= impulseTime) {
@@ -124,9 +123,10 @@ void Whip::Update(const KamataEngine::Vector3& rootPos) {
 	// ワールド行列を計算し、行列を定数バッファに転送
 	UpdateTransforms();
 
-	// 終了フレームの距離補正までは節1を固定しておく
-	if (attackingThisFrame && attackTimer_ >= windupDuration_ + swingDuration_) {
+	// 攻撃行動の終了と、攻撃判定の終了をずらす
+	const float attackDuration = windupDuration_ + swingDuration_ + attackFollowThroughDuration_;
 
+	if (attackingThisFrame && attackTimer_ >= attackDuration) {
 		isAttacking_ = false;
 	}
 }
@@ -305,6 +305,83 @@ void Whip::UpdateTransforms() {
 	}
 }
 
+/*-------------------- 攻撃中の棒が敵のAABBに接触しているか --------------------*/
+bool Whip::CheckAttackCollision(const AABB& enemyAABB) const {
+	if (!isAttacking_) {
+		return false;
+	}
+
+	// 半分の厚み
+	const float halfThickness = thickness_ * 0.5f;
+
+	// 敵の中心
+	const float enemyCenterX = (enemyAABB.min.x + enemyAABB.max.x) * 0.5f;
+	const float enemyCenterZ = (enemyAABB.min.z + enemyAABB.max.z) * 0.5f;
+	// と半サイズ
+	const float enemyHalfX = (enemyAABB.max.x - enemyAABB.min.x) * 0.5f;
+	const float enemyHalfZ = (enemyAABB.max.z - enemyAABB.min.z) * 0.5f;
+
+	for (std::size_t i = 0; i < kSegmentCount; ++i) {
+		const Vector3& a = nodes_[i].pos;
+		const Vector3& b = nodes_[i + 1].pos;
+
+		// 現在の鞭は全節が同じ高さにある
+		const float centerY = (a.y + b.y) * 0.5f;
+
+		if (centerY + halfThickness < enemyAABB.min.y || centerY - halfThickness > enemyAABB.max.y) {
+			continue;
+		}
+
+		const float dx = b.x - a.x;
+		const float dz = b.z - a.z;
+		const float length = std::sqrt(dx * dx + dz * dz);
+
+		if (length < 0.0001f) {
+			continue;
+		}
+
+		// 棒の長さ方向の単位ベクトル
+		const float ux = dx / length;
+		const float uz = dz / length;
+
+		// 棒の幅方向の単位ベクトル
+		const float vx = -uz;
+		const float vz = ux;
+
+		const float halfLength = length * 0.5f;
+
+		// 棒の中心から敵の中心への差
+		const float tx = enemyCenterX - (a.x + b.x) * 0.5f;
+		const float tz = enemyCenterZ - (a.z + b.z) * 0.5f;
+
+		// X軸上で重なっているか
+		if (std::abs(tx) > enemyHalfX + halfLength * std::abs(ux) + halfThickness * std::abs(vx)) {
+			continue;
+		}
+
+		// Z軸上で重なっているか
+		if (std::abs(tz) > enemyHalfZ + halfLength * std::abs(uz) + halfThickness * std::abs(vz)) {
+			continue;
+		}
+
+		// 棒の長さ方向で重なっているか
+		if (std::abs(tx * ux + tz * uz) > halfLength + enemyHalfX * std::abs(ux) + enemyHalfZ * std::abs(uz)) {
+			continue;
+		}
+
+		// 棒の幅方向で重なっているか
+		if (std::abs(tx * vx + tz * vz) > halfThickness + enemyHalfX * std::abs(vx) + enemyHalfZ * std::abs(vz)) {
+			continue;
+		}
+
+		// いずれか1本に接触していれば命中
+		return true;
+	}
+
+	return false;
+}
+
+/*-------------------- 描画 --------------------*/
 void Whip::Draw() {
 	// 棒の数反復して描画する
 	for (const auto& worldTransform : segmentTransforms_) {
